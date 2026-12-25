@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FX Desk Monitor</title>
+<meta name="description" content="Previous-day rates, traded volume and liquidity for the 20 most traded currencies.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>FX Desk Monitor</h1>
+    <p id="asof" class="muted">Loading data…</p>
+  </div>
+  <div class="controls">
+    <fieldset class="seg" id="base">
+      <legend class="sr">Base currency</legend>
+      <label><input type="radio" name="base" value="EUR"><span>vs EUR</span></label>
+      <label><input type="radio" name="base" value="USD"><span>vs USD</span></label>
+    </fieldset>
+    <label class="sort"><span class="sr">Sort by</span>
+      <select id="sort">
+        <option value="volume">Most traded</option>
+        <option value="move">Biggest move</option>
+        <option value="vol">Most volatile</option>
+        <option value="activity">Busiest vs normal</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<main>
+  <p id="stale" class="stale" hidden></p>
+  <section id="tiles" class="tiles" aria-label="Latest session"></section>
+
+  <table id="grid">
+    <thead><tr>
+      <th scope="col">Pair</th>
+      <th scope="col" class="num">Rate</th>
+      <th scope="col" class="num">1 day</th>
+      <th scope="col">3 months</th>
+      <th scope="col">Currency volume per day</th>
+      <th scope="col">Liquidity</th>
+      <th scope="col">Last session</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <details class="about">
+    <summary>What these numbers mean</summary>
+    <dl>
+      <dt>Rate</dt>
+      <dd>The European Central Bank reference rate, set around 14:15 Frankfurt time on each business day. It is not a New York close. Taiwan dollar comes from central-bank data via Frankfurter. For information only: do not quote or deal from it.</dd>
+      <dt>Currency volume per day</dt>
+      <dd>Average daily turnover of the currency against all others, across spot, forwards, swaps and options. From the BIS survey of April 2025, the standard measure of FX market size, published every three years. Each trade has two currencies, so the figures add up to twice the market. The smaller figure is the pair itself. Where BIS does not publish the euro pair, trades are usually priced through the US dollar.</dd>
+      <dt>Liquidity</dt>
+      <dd>How deep the currency's US dollar market is in the BIS survey: very high is $500bn a day or more, high is $200bn, medium is $100bn, and lower is below that. These cut-offs are this app's own. The dollar pair is used in both views because it is the deepest pool for every currency here.</dd>
+      <dt>Last session</dt>
+      <dd>FX options and forwards reported that day to the DTCC repository under US rules, compared with the median of the previous 20 sessions. Spot and most deliverable forwards are not reported there, and large trades are capped. Use it to see whether a currency was busier or quieter than usual, not to compare currencies with each other.</dd>
+    </dl>
+    <p class="muted">Sources: European Central Bank, Frankfurter, Bank for International Settlements, DTCC. Not investment advice.</p>
+  </details>
+</main>
+
+<dialog id="detail" aria-labelledby="d-title"><div id="d-body"></div></dialog>
+<div id="tip" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

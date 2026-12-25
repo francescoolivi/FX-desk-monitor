@@ -1,0 +1,28 @@
+{
+  "source": "BIS Triennial Central Bank Survey, April 2025, Tables 2-4 (net-net basis)",
+  "url": "https://www.bis.org/publications/commentary-otc-derivatives/statistics-rpfx25-fx-annex.pdf",
+  "unit": "USD million, average per day, all FX instruments",
+  "marketTotal": 9510240,
+  "currencies": [
+    {"code":"USD","name":"US dollar","total":8471519,"vsUSD":null,"vsUSDspot":null,"vsEUR":1970331,"vsEURspot":577362,"note":"On one side of about 89% of all FX trades. Most other pairs are priced through it."},
+    {"code":"EUR","name":"Euro","total":2714074,"vsUSD":1970331,"vsUSDspot":577362,"vsEUR":null,"vsEURspot":null,"note":"EUR/USD is the most traded pair in the world."},
+    {"code":"JPY","name":"Japanese yen","total":1608341,"vsUSD":1370104,"vsUSDspot":476759,"vsEUR":99220,"vsEURspot":38397,"note":"Quoted to 2 decimals, so 1 pip is 0.01, not 0.0001."},
+    {"code":"GBP","name":"British pound","total":966558,"vsUSD":715489,"vsUSDspot":189662,"vsEUR":169347,"vsEURspot":45422,"note":"GBP/USD is known as cable. EUR/GBP is the largest euro cross."},
+    {"code":"CNY","name":"Chinese yuan","total":817467,"vsUSD":781309,"vsUSDspot":261659,"vsEUR":11171,"vsEURspot":4467,"note":"Managed currency. Onshore yuan is CNY; clients outside China usually trade offshore yuan, CNH."},
+    {"code":"CHF","name":"Swiss franc","total":601003,"vsUSD":455180,"vsUSDspot":123365,"vsEUR":97630,"vsEURspot":34322,"note":"Often bought as a safe haven. EUR/CHF is a major European cross."},
+    {"code":"AUD","name":"Australian dollar","total":582450,"vsUSD":467113,"vsUSDspot":154517,"vsEUR":31080,"vsEURspot":11306,"note":"Market convention is AUD/USD (US dollars per Australian dollar)."},
+    {"code":"CAD","name":"Canadian dollar","total":547467,"vsUSD":491602,"vsUSDspot":140334,"vsEUR":22182,"vsEURspot":7500,"note":"Often moves with oil prices and US data."},
+    {"code":"HKD","name":"Hong Kong dollar","total":366732,"vsUSD":346691,"vsUSDspot":89017,"vsEUR":null,"vsEURspot":null,"note":"Linked to the US dollar in a 7.75 to 7.85 band, so EUR/HKD moves almost exactly like EUR/USD."},
+    {"code":"SGD","name":"Singapore dollar","total":232347,"vsUSD":214691,"vsUSDspot":71797,"vsEUR":null,"vsEURspot":null,"note":"The central bank steers the currency against a basket instead of setting an interest rate."},
+    {"code":"INR","name":"Indian rupee","total":185063,"vsUSD":181313,"vsUSDspot":51062,"vsEUR":null,"vsEURspot":null,"ndf":true,"note":"Restricted currency. Offshore clients typically use non-deliverable forwards (NDFs)."},
+    {"code":"KRW","name":"South Korean won","total":170854,"vsUSD":165352,"vsUSDspot":40596,"vsEUR":null,"vsEURspot":null,"ndf":true,"note":"Restricted currency. Offshore clients typically use non-deliverable forwards (NDFs)."},
+    {"code":"SEK","name":"Swedish krona","total":157806,"vsUSD":104806,"vsUSDspot":24925,"vsEUR":39324,"vsEURspot":17158,"note":"European clients usually look at EUR/SEK first."},
+    {"code":"NZD","name":"New Zealand dollar","total":147489,"vsUSD":118687,"vsUSDspot":43143,"vsEUR":null,"vsEURspot":null,"note":"Market convention is NZD/USD (US dollars per New Zealand dollar)."},
+    {"code":"MXN","name":"Mexican peso","total":146809,"vsUSD":133919,"vsUSDspot":53891,"vsEUR":null,"vsEURspot":null,"note":"One of the most traded emerging-market currencies that is freely deliverable."},
+    {"code":"NOK","name":"Norwegian krone","total":126722,"vsUSD":85341,"vsUSDspot":22459,"vsEUR":30770,"vsEURspot":14958,"note":"Sensitive to oil and gas prices. Thins out quickly in stressed markets."},
+    {"code":"TWD","name":"Taiwan dollar","total":116214,"vsUSD":113620,"vsUSDspot":21318,"vsEUR":null,"vsEURspot":null,"ndf":true,"note":"Restricted currency. Offshore clients typically use non-deliverable forwards (NDFs)."},
+    {"code":"BRL","name":"Brazilian real","total":89851,"vsUSD":85893,"vsUSDspot":14031,"vsEUR":null,"vsEURspot":null,"ndf":true,"note":"Restricted currency. Offshore clients typically use non-deliverable forwards (NDFs)."},
+    {"code":"ZAR","name":"South African rand","total":81768,"vsUSD":74940,"vsUSDspot":28229,"vsEUR":null,"vsEURspot":null,"note":"High-volatility emerging-market currency, often used as a proxy for risk appetite."},
+    {"code":"PLN","name":"Polish zloty","total":76337,"vsUSD":46021,"vsUSDspot":10588,"vsEUR":26942,"vsEURspot":12614,"note":"The main Central European currency. European clients usually look at EUR/PLN first."}
+  ]
+}

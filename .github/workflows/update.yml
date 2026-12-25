@@ -1,0 +1,45 @@
+name: Update data and publish
+
+on:
+  schedule:
+    - cron: "17 5 * * 2-6"    # 05:17 UTC, Tuesday to Saturday: previous day complete at DTCC
+    - cron: "47 15 * * 1-5"   # 15:47 UTC, weekdays: after the ECB publishes (about 16:00 Frankfurt)
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests
+      - name: Refresh data
+        if: github.event_name != 'push'
+        run: |
+          python3 scripts/update_data.py
+          if ! git diff --quiet -- data; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update market data" -- data
+            git pull --rebase
+            git push
+          fi
+      - name: Collect site files
+        run: mkdir _site && cp -r index.html styles.css app.js sw.js manifest.webmanifest assets data _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: deploy
+        uses: actions/deploy-pages@v4
