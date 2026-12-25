@@ -1,9 +1,10 @@
 "use strict";
 const $ = (s) => document.querySelector(s);
 const SVG = "http://www.w3.org/2000/svg";
-const TIERS = [[500e3, 4, "Very high"], [200e3, 3, "High"], [100e3, 2, "Medium"], [0, 1, "Lower"]];
+const TIERS = [[500e3, 5, "Very high"], [200e3, 4, "High"], [100e3, 3, "Medium"], [0, 2, "Lower"]];
+const VERY_LOW = 25e3;                               // total turnover, all pairs
 const QUOTED_FIRST = ["EUR", "GBP", "AUD", "NZD"];   // market convention: GBP/USD, not USD/GBP
-const DECIMALS = { JPY: 2, KRW: 2, INR: 2, TWD: 3 };
+const DECIMALS = { JPY: 2, KRW: 2, INR: 2, TWD: 3, CZK: 3 };
 const MIN_TRADES = 30;                               // below this, "normal" is too noisy to show
 const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -11,7 +12,7 @@ const store = {
 };
 let ref, market, dates, sessions, list = [];
 let base = store.get("base") === "USD" ? "USD" : "EUR";
-let sort = "volume", range = 65, open = null;
+let sort = "volume", region = "", range = 65, open = null;
 
 /* ---------- small helpers ---------- */
 function el(tag, attrs = {}, ...kids) {
@@ -27,10 +28,12 @@ function svg(tag, attrs = {}, text) {
   return n;
 }
 const fixed = (x, d) => x.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
-const money = (m) => m >= 1e6 ? `$${fixed(m / 1e6, 2)}tn` : m >= 1e4 ? `$${fixed(m / 1e3, 0)}bn` : m >= 1e3 ? `$${fixed(m / 1e3, 1)}bn` : `$${fixed(m, 0)}m`;
+const money = (m) => m >= 1e6 ? `$${fixed(m / 1e6, 2)}tn` : m >= 1e4 ? `$${fixed(m / 1e3, 0)}bn` : m >= 1e3 ? `$${fixed(m / 1e3, 1)}bn` : m >= 1 || !m ? `$${fixed(m, 0)}m` : "under $1m";
 const pct = (x, d = 2) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${fixed(Math.abs(x), d)}%`;
 const day = (iso, opts = { day: "numeric", month: "short" }) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
 const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+// Currency codes start with the country code (EUR gives the EU flag), and flag emoji are built from it.
+const flag = (code) => el("span", { class: "flag", "aria-hidden": "true" }, String.fromCodePoint(...[...code.slice(0, 2)].map((ch) => 0x1f1a5 + ch.charCodeAt(0))));
 const dir = (x) => (x > 0 ? "up" : x < 0 ? "down" : "");
 
 /* ---------- numbers ---------- */
@@ -40,7 +43,7 @@ function build(c) {
     const perBase = market.rates[d][c.code] / market.rates[d][base];
     return { d, v: inverse ? 1 / perBase : perBase };
   });
-  const last = series.at(-1).v, change = (last / series.at(-2).v - 1) * 100;
+  const last = series.at(-1).v, change = Math.round((last / series.at(-2).v - 1) * 1e4) / 100;
   const rets = series.slice(-21).map((p, i, a) => (i ? Math.log(p.v / a[i - 1].v) : null)).slice(1);
   const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
   const vol = Math.sqrt(rets.reduce((a, b) => a + (b - mean) ** 2, 0) / (rets.length - 1) * 252) * 100;
@@ -52,54 +55,62 @@ function build(c) {
   const enough = prior.length >= 10 && median(prior.map((p) => p.n)) >= MIN_TRADES;
   const normal = enough ? median(prior.map((p) => p.v)) : null;
   const depth = key === "EURUSD" ? c.vsUSD ?? c.vsEUR : c.vsUSD;
-  const [, level, tier] = TIERS.find(([min]) => depth >= min);
+  // Where BIS gives no dollar pair, the total is a ceiling for it, and always lands in the lowest tiers.
+  const [, level, tier] = c.total == null ? [0, 0, "Not published"] : c.total < VERY_LOW ? [0, 1, "Very low"] : TIERS.find(([min]) => (depth ?? c.total) >= min);
   return {
     ...c, key, series, last, change, vol, activity, now, normal, depth, level, tier,
     pair: inverse ? `${c.code}/${base}` : `${base}/${c.code}`,
-    dp: DECIMALS[c.code] ?? 4,
+    dp: DECIMALS[c.code] ?? (last >= 1e4 ? 0 : last >= 100 ? 2 : last >= 30 ? 3 : 4),
     strength: inverse ? change : -change,
     direct: base === "EUR" ? c.vsEUR : c.vsUSD,
     ratio: normal ? now.v / normal : null,
   };
 }
-const mood = (r) => (r == null ? "Too few trades to judge" : `${r < 0.7 ? "Quiet" : r > 1.3 ? "Busy" : "Normal"}: ${fixed(r * 100, 0)}% of usual`);
+const mood = (r) => (r == null ? "Too few trades" : `${r < 0.7 ? "Quiet" : r > 1.3 ? "Busy" : "Normal"}: ${fixed(r * 100, 0)}% of usual`);
 
 /* ---------- main view ---------- */
 function render() {
-  list = ref.currencies.filter((c) => c.code !== base).map(build);
+  const all = ref.currencies.filter((c) => c.code !== base).map(build);
+  list = all.filter((c) => !region || c.region === region);
   const by = {
-    volume: (a, b) => b.total - a.total,
+    volume: (a, b) => (b.total ?? -1) - (a.total ?? -1),
     move: (a, b) => Math.abs(b.change) - Math.abs(a.change),
     vol: (a, b) => b.vol - a.vol,
     activity: (a, b) => (b.ratio ?? -1) - (a.ratio ?? -1),
   }[sort];
   list.sort(by);
-  const top = Math.max(...list.map((c) => c.total));
+  const top = Math.max(...all.map((c) => c.total ?? 0));
 
   const strongest = list.reduce((a, b) => (b.strength > a.strength ? b : a));
   const weakest = list.reduce((a, b) => (b.strength < a.strength ? b : a));
-  const eurusd = list.find((c) => c.key === "EURUSD");
+  const eurusd = all.find((c) => c.key === "EURUSD");
   $("#tiles").replaceChildren(
-    tile(`Strongest vs ${base}`, `${strongest.code} ${pct(strongest.strength)}`, strongest.name),
-    tile(`Weakest vs ${base}`, `${weakest.code} ${pct(weakest.strength)}`, weakest.name),
-    tile("EUR/USD activity", mood(eurusd.ratio), `Reported derivatives, ${day(eurusd.now.d)}`),
+    tile(`Strongest vs ${base}`, [flag(strongest.code), `${strongest.code} ${pct(strongest.strength)}`], strongest.name),
+    tile(`Weakest vs ${base}`, [flag(weakest.code), `${weakest.code} ${pct(weakest.strength)}`], weakest.name),
+    tile("EUR/USD activity", [mood(eurusd.ratio)], `Reported derivatives, ${day(eurusd.now.d)}`),
   );
   $("#rows").replaceChildren(...list.map((c) => el("tr", { onclick: () => show(c.code) },
-    el("td", { class: "c-pair" }, el("button", { class: "pair", type: "button" },
-      el("b", {}, c.pair, c.ndf ? el("span", { class: "tag" }, "NDF") : null), el("span", { class: "sub" }, c.name))),
+    el("td", { class: "c-pair" }, el("button", { class: "pair", type: "button" }, flag(c.code),
+      el("span", {}, el("b", {}, c.pair, c.ndf ? el("span", { class: "tag" }, "NDF") : null), el("span", { class: "sub" }, c.name)))),
     el("td", { class: "num c-rate" }, el("span", { class: "rate" }, fixed(c.last, c.dp))),
     el("td", { class: `num c-move ${dir(c.change)}` }, pct(c.change)),
     el("td", { class: "c-spark" }, spark(c.series.slice(-65))),
-    el("td", { class: "c-vol n" }, money(c.total), el("span", { class: "unit" }, " a day"), el("div", { class: "sub" }, c.direct ? `${money(c.direct)} vs ${base}` : `vs ${base} not published`), el("div", { class: "bar", style: `width:${c.total / top * 100}%` })),
-    el("td", { class: "c-liq" }, dots(c.level), c.tier, el("span", { class: "unit" }, " liquidity")),
-    el("td", { class: "c-act" }, el("div", { class: "n" }, mood(c.ratio)), el("div", { class: "sub n" }, `${money(c.now.v)} reported`)),
+    c.total == null ? el("td", { class: "c-vol sub" }, "Volume not published")
+      : el("td", { class: "c-vol n" }, money(c.total), el("span", { class: "unit" }, " a day"), el("div", { class: "sub" }, c.direct ? `${money(c.direct)} vs ${base}` : `vs ${base} not published`), el("div", { class: "bar", style: `width:${c.total / top * 100}%` })),
+    c.level ? el("td", { class: "c-liq" }, dots(c.level), c.tier, el("span", { class: "unit" }, " liquidity")) : el("td", { class: "c-liq sub" }, "No liquidity level"),
+    el("td", { class: "c-act" }, el("div", { class: "n" }, mood(c.ratio)), el("div", { class: "sub n" }, c.now.v ? `${money(c.now.v)} reported` : "None reported")),
   )));
 }
-const tile = (label, value, sub) => el("div", { class: "tile" }, el("span", { class: "sub" }, label), el("b", { class: "n" }, value), el("span", { class: "sub" }, sub));
-const dots = (n) => el("span", { class: "dots", "aria-hidden": "true" }, ...[1, 2, 3, 4].map((i) => el("i", i <= n ? { class: "on" } : {})));
+const tile = (label, value, sub) => el("div", { class: "tile" }, el("span", { class: "sub" }, label), el("b", { class: "n" }, ...value), el("span", { class: "sub" }, sub));
+const dots = (n) => el("span", { class: "dots", "aria-hidden": "true" }, ...[1, 2, 3, 4, 5].map((i) => el("i", i <= n ? { class: "on" } : {})));
 
+// At least 0.4% tall, so a pegged currency looks flat instead of jumpy.
+function extent(vs) {
+  const lo = Math.min(...vs), hi = Math.max(...vs), extra = Math.max(0, hi * 0.004 - (hi - lo)) / 2;
+  return [lo - extra, hi + extra];
+}
 function spark(pts) {
-  const w = 96, h = 28, vs = pts.map((p) => p.v), lo = Math.min(...vs), span = Math.max(...vs) - lo || 1;
+  const w = 96, h = 28, vs = pts.map((p) => p.v), [lo, hi] = extent(vs), span = hi - lo;
   const s = svg("svg", { class: "spark", width: "100%", height: h, viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: "none", "aria-hidden": "true", style: "max-width:120px" });
   s.append(svg("path", { d: "M" + pts.map((p, i) => `${(i / (pts.length - 1) * w).toFixed(1)},${(h - 2 - (p.v - lo) / span * (h - 4)).toFixed(1)}`).join("L"), fill: "none", stroke: "var(--mark)", "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" }));
   return s;
@@ -123,18 +134,18 @@ function show(code) {
   const spot = isEurUsd ? c.vsUSDspot ?? c.vsEURspot : c.vsUSDspot;
   $("#d-body").replaceChildren(
     el("div", { class: "d-head" },
-      el("div", {}, el("h2", { id: "d-title" }, c.pair), el("span", { class: "muted" }, c.name)),
+      el("div", {}, el("h2", { id: "d-title" }, flag(c.pair.slice(0, 3)), flag(c.pair.slice(4)), c.pair), el("span", { class: "muted" }, c.name)),
       el("button", { class: "close", type: "button", onclick: () => $("#detail").close() }, "Close")),
     el("p", { class: "big n" }, fixed(c.last, c.dp), el("small", { class: dir(c.change) }, `${pct(c.change)} on the day`)),
     el("p", { class: "note" }, c.note),
     seg, line,
     el("h3", {}, "How much it trades"),
     el("dl", { class: "facts" },
-      fact("All pairs, per day", money(c.total)),
+      fact("All pairs, per day", c.total ? money(c.total) : "Not published"),
       fact("Liquidity", c.tier),
-      isEurUsd ? fact("EUR/USD, per day", money(c.depth)) : fact("Against USD", money(c.vsUSD)),
+      isEurUsd ? fact("EUR/USD, per day", money(c.depth)) : fact("Against USD", c.vsUSD ? money(c.vsUSD) : "Not published"),
       isEurUsd ? null : fact("Against EUR", c.vsEUR ? money(c.vsEUR) : "Not published"),
-      fact(isEurUsd ? "Spot share" : "Spot share of USD pair", `${fixed(spot / c.depth * 100, 0)}%`),
+      spot ? fact(isEurUsd ? "Spot share" : "Spot share of USD pair", `${fixed(spot / c.depth * 100, 0)}%`) : null,
       fact("Volatility, 20 days", `${fixed(c.vol, 1)}% a year`),
       fact("1-year low", fixed(Math.min(...year), c.dp)),
       fact("1-year high", fixed(Math.max(...year), c.dp))),
@@ -168,7 +179,7 @@ function frame(box, h, label) {
 function lineChart(box, c) {
   const pts = c.series.slice(-range), H = 220, B = 24, R = 62;
   const [s, W] = frame(box, H, `${c.pair} over ${pts.length} days, latest ${fixed(c.last, c.dp)}`);
-  const vs = pts.map((p) => p.v), lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.06 || hi * 0.001;
+  const [lo, hi] = extent(pts.map((p) => p.v)), pad = (hi - lo) * 0.06;
   const x = (i) => i / (pts.length - 1) * (W - R), y = (v) => 6 + (hi + pad - v) / (hi - lo + 2 * pad) * (H - B - 6);
   for (const t of ticks(lo - pad, hi + pad, 4)) s.append(svg("line", { class: "gridline", x1: 0, x2: W - R, y1: y(t), y2: y(t) }), svg("text", { x: W - R + 8, y: y(t) + 4 }, fixed(t, c.dp)));
   dateLabels(s, pts, x, W - R, H);
@@ -245,6 +256,8 @@ async function start() {
   if (age > 5) { $("#stale").textContent = `These rates are ${age} days old. The daily update may have stopped.`; $("#stale").hidden = false; }
   $(`#base input[value=${base}]`).checked = true;
   $("#base").addEventListener("change", (e) => { base = e.target.value; store.set("base", base); render(); });
+  for (const r of [...new Set(ref.currencies.map((c) => c.region))].sort()) $("#region").append(el("option", { value: r }, r));
+  $("#region").addEventListener("change", (e) => { region = e.target.value; render(); });
   $("#sort").addEventListener("change", (e) => { sort = e.target.value; render(); });
   const dlg = $("#detail");
   dlg.addEventListener("close", () => { open = null; $("#tip").hidden = true; document.body.style.overflow = ""; });

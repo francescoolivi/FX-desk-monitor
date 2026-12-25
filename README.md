@@ -1,6 +1,6 @@
 # FX Desk Monitor
 
-Previous-day rates, traded volume and liquidity for the 20 most traded currencies, against EUR or USD. It is a small static website that works on a computer and a phone, with no server, no API keys and no running costs.
+Previous-day rates, traded volume and liquidity for 50 currencies, against EUR or USD. It is a small static website that works on a computer and a phone, with no server, no API keys and no running costs.
 
 ## Put it online
 
@@ -27,15 +27,18 @@ python3 scripts/update_data.py
 
 | In the app | Source | Updated |
 |---|---|---|
-| Rates, 1-day change, volatility | [European Central Bank reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html); TWD from [Frankfurter](https://frankfurter.dev) | Each business day |
-| Currency volume, liquidity level | [BIS Triennial Survey, April 2025](https://www.bis.org/publications/commentary-otc-derivatives/statistics-rpfx25-fx-annex.pdf), Tables 2 to 4 | Every three years |
+| Rates, 1-day change, volatility | [European Central Bank reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html); currencies the ECB does not cover from [Frankfurter](https://frankfurter.dev), which relays central-bank data | Each business day |
+| Currency volume, liquidity level | [BIS Triennial Survey, April 2025](https://www.bis.org/publications/commentary-otc-derivatives/statistics-rpfx25-fx-annex.pdf), Tables 2 to 4, and its [commentary](https://www.bis.org/publications/202509-commentary-otc-derivatives.pdf), Tables 4 and 5 | Every three years |
 | Last session's activity | [DTCC public swap data repository](https://pddata.dtcc.com/ppd/), CFTC FX reports | Each business day |
 
 ### Limits worth knowing
 
 - **FX has no central exchange, so nobody publishes total daily volume for free.** The BIS survey gives the true size of each market but is a snapshot. The DTCC data is daily but covers only options and forwards reported under US rules, mostly non-deliverable forwards for restricted currencies. Large trades are capped.
+- BIS publishes volume for 38 of the 50 currencies. The other 12 (QAR, KWD, EGP, MAD, TND, RSD, UAH, ISK, KZT, VND, NGN, PKR) were picked for relevance to a European desk and show no volume or liquidity level. Smaller currencies use figures BIS rounds to $1bn.
+- Many smaller currencies have too few reported trades to say whether a session was busy.
 - ECB rates are a fixing at about 14:15 Frankfurt time, not a New York close.
-- Liquidity levels are cut-offs on daily turnover against the US dollar: $500bn, $200bn and $100bn. They were chosen for this project and are not an industry standard.
+- Liquidity levels are cut-offs on daily turnover against the US dollar: $500bn, $200bn and $100bn, plus "very low" for a total under $25bn. They were chosen for this project and are not an industry standard.
+- Flags are emoji. Macs and phones show them; Windows shows the two country letters instead.
 - Bid/ask spreads are not included, because there is no free official source.
 
 ### How activity is calculated

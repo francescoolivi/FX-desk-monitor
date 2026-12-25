@@ -4,7 +4,7 @@
   python3 scripts/update_data.py               normal daily run
   python3 scripts/update_data.py --sessions 60 also backfill missing activity days
 
-Rates:    ECB euro reference rates (TWD: Frankfurter, which relays central-bank data)
+Rates:    ECB euro reference rates; Frankfurter (central-bank data) for currencies the ECB does not cover
 Activity: DTCC public swap data repository, CFTC cumulative FX reports
 """
 import argparse
@@ -16,12 +16,13 @@ import pathlib
 import subprocess
 import sys
 import zipfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
 ECB = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip"
-TWD = "https://api.frankfurter.dev/v2/rates?base=EUR&quotes=TWD&from={}"
+OTHER = "https://api.frankfurter.dev/v2/rates?base={}&quotes={}&from={}"
+EURO_LINKED = {"RSD"}  # others are fetched against USD, so dollar pegs stay flat
 DTCC = "https://pddata.dtcc.com/ppd/api/report/cumulative/cftc/CFTC_CUMULATIVE_FOREX_{}.zip"
 KEEP_RATES = 262       # about one year of business days
 KEEP_ACTIVITY = 120
@@ -76,12 +77,16 @@ def update_rates(wanted):
     rates = parse_ecb(rows_from_zip(blob), wanted)
     for day in rates.values():
         day["EUR"] = 1.0
-    try:
-        for r in json.loads(fetch(TWD.format(min(rates))) or b"[]"):
-            if r["date"] in rates:
-                rates[r["date"]]["TWD"] = r["rate"]
-    except Exception as e:             # one currency must not block the rest
-        print(f"warning: TWD not updated: {e}", file=sys.stderr)
+    missing = set(wanted) - set(rates[max(rates)])
+    for base, group in (("USD", missing - EURO_LINKED), ("EUR", missing & EURO_LINKED)):
+        if not group:
+            continue
+        try:
+            for r in json.loads(fetch(OTHER.format(base, ",".join(sorted(group)), min(rates))) or b"[]"):
+                if r["date"] in rates:
+                    rates[r["date"]][r["quote"]] = float(f"{r['rate'] * rates[r['date']][base]:.6g}")
+        except Exception as e:         # must not block the ECB currencies
+            print(f"warning: {sorted(group)} not updated: {e}", file=sys.stderr)
     return dict(sorted(rates.items()))
 
 
@@ -126,24 +131,27 @@ def rates_on(rates, day):
     return rates[max(earlier)] if earlier else None
 
 
+def activity_on(day, eur_rates, wanted):
+    try:
+        blob = fetch(DTCC.format(day.replace("-", "_")))
+        return aggregate(rows_from_zip(blob), eur_rates, wanted) if blob else None
+    except Exception as e:
+        print(f"warning: DTCC {day} skipped: {e}", file=sys.stderr)
+        return None
+
+
 def update_activity(old, rates, wanted, sessions, today):
     days, d = [], today
     while len(days) < sessions:
         d -= dt.timedelta(days=1)       # never today: the report is still filling up
         if d.weekday() < 5:
             days.append(d.isoformat())
-    todo = [d for d in days if d not in old and rates_on(rates, d)]
+    # Fetch days that are missing, or were stored before a currency was added.
+    todo = [d for d in days if set(wanted) - set(old.get(d, ())) and rates_on(rates, d)]
 
-    def one(day):
-        try:
-            blob = fetch(DTCC.format(day.replace("-", "_")))
-            return day, aggregate(rows_from_zip(blob), rates_on(rates, day), wanted) if blob else None
-        except Exception as e:
-            print(f"warning: DTCC {day} skipped: {e}", file=sys.stderr)
-            return day, None
-
-    with ThreadPoolExecutor(4) as pool:
-        new = {d: v for d, v in pool.map(one, todo) if v and v["USD"][1]}
+    with ProcessPoolExecutor(4) as pool:
+        done = pool.map(activity_on, todo, [rates_on(rates, d) for d in todo], [wanted] * len(todo))
+        new = {d: v for d, v in zip(todo, done) if v and v["USD"][1]}
     merged = dict(sorted({**old, **new}.items())[-KEEP_ACTIVITY:])
     print(f"activity: {len(new)} new day(s), {len(merged)} stored")
     return merged
