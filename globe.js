@@ -240,7 +240,6 @@ async function start() {
   $("#legend").append(...["Very high", "High", "Medium", "Lower", "Very low"].map((t, i) => el("span", {}, el("i", { style: `background:var(--l${5 - i})` }), t)), el("span", {}, el("i", { style: "background:var(--land)" }), "No level"));
   projection.rotate([-12, -38]);
   readColours();
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColours(); redraw(); });
   addEventListener("resize", resize);
   setUpPage(render);
   resize();

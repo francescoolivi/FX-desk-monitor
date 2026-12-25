@@ -1,6 +1,6 @@
 # FX Desk Monitor
 
-Previous-day rates, traded volume and liquidity for 50 currencies, against EUR or USD. A second page has a globe you can spin to see each country's currency. It is a small static website that works on a computer and a phone, with no server, no API keys and no running costs.
+Previous-day rates, traded volume and liquidity for 50 currencies, against EUR or USD. A second page has a globe you can spin to see each country's currency. The look is inspired by trading terminals: black, amber and a fixed-width font. It is a small static website that works on a computer and a phone, with no server, no API keys and no running costs.
 
 ## Put it online
 

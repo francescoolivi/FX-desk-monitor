@@ -29,7 +29,7 @@ function render() {
     el("td", { class: `num c-move ${dir(c.change)}` }, pct(c.change)),
     el("td", { class: "c-spark" }, spark(c.series.slice(-65))),
     c.total == null ? el("td", { class: "c-vol sub" }, "Volume not published")
-      : el("td", { class: "c-vol n" }, money(c.total), el("span", { class: "unit" }, " a day"), el("div", { class: "sub" }, c.direct ? `${money(c.direct)} vs ${base}` : `vs ${base} not published`), el("div", { class: "bar", style: `width:${c.total / top * 100}%` })),
+      : el("td", { class: "c-vol n" }, money(c.total), el("span", { class: "unit" }, " a day"), el("div", { class: "sub" }, c.direct ? `${money(c.direct)} vs ${base}` : el("span", { class: "na" }, `vs ${base} not published`)), el("div", { class: "bar", style: `width:${c.total / top * 100}%` })),
     c.level ? el("td", { class: "c-liq" }, dots(c.level), c.tier, el("span", { class: "unit" }, " liquidity")) : el("td", { class: "c-liq sub" }, "No liquidity level"),
     el("td", { class: "c-act" }, el("div", { class: "n" }, mood(c.ratio)), el("div", { class: "sub n" }, c.now.v ? `${money(c.now.v)} reported` : "None reported")),
   )));
