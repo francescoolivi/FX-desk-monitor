@@ -18,6 +18,7 @@
     <h1>FX Desk Monitor</h1>
     <p id="asof" class="muted">Loading data…</p>
   </div>
+  <nav aria-label="Pages"><a href="./" aria-current="page">Currencies</a><a href="globe.html">Globe</a></nav>
   <div class="controls">
     <fieldset class="seg" id="base">
       <legend class="sr">Base currency</legend>
@@ -44,7 +45,7 @@
 
   <table id="grid">
     <thead><tr>
-      <th scope="col">Pair</th>
+      <th scope="col">Currency</th>
       <th scope="col" class="num">Rate</th>
       <th scope="col" class="num">1 day</th>
       <th scope="col">3 months</th>
@@ -67,12 +68,13 @@
       <dt>Last session</dt>
       <dd>FX options and forwards reported that day to the DTCC repository under US rules, compared with the median of the previous 20 sessions. Spot and most deliverable forwards are not reported there, and large trades are capped. "Too few trades" means there were fewer than 30 on a typical day. Use it to see whether a currency was busier or quieter than usual, not to compare currencies with each other.</dd>
     </dl>
-    <p class="muted">Sources: European Central Bank, Frankfurter, Bank for International Settlements, DTCC. Not investment advice.</p>
+    <p class="muted">Sources: European Central Bank, Frankfurter, Bank for International Settlements, DTCC. Flags: flag-icons. Not investment advice.</p>
   </details>
 </main>
 
 <dialog id="detail" aria-labelledby="d-title"><div id="d-body"></div></dialog>
 <div id="tip" role="status" hidden></div>
+<script src="common.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # FX Desk Monitor
 
-Previous-day rates, traded volume and liquidity for 50 currencies, against EUR or USD. It is a small static website that works on a computer and a phone, with no server, no API keys and no running costs.
+Previous-day rates, traded volume and liquidity for 50 currencies, against EUR or USD. A second page has a globe you can spin to see each country's currency. It is a small static website that works on a computer and a phone, with no server, no API keys and no running costs.
 
 ## Put it online
 
@@ -38,7 +38,7 @@ python3 scripts/update_data.py
 - Many smaller currencies have too few reported trades to say whether a session was busy.
 - ECB rates are a fixing at about 14:15 Frankfurt time, not a New York close.
 - Liquidity levels are cut-offs on daily turnover against the US dollar: $500bn, $200bn and $100bn, plus "very low" for a total under $25bn. They were chosen for this project and are not an industry standard.
-- Flags are emoji. Macs and phones show them; Windows shows the two country letters instead.
+- The globe shows legal-tender currencies for 236 countries and territories. For currencies outside the 50 it shows one indicative rate, which can differ from the street rate and, for a few pegged currencies, slightly from the peg. Borders are simplified.
 - Bid/ask spreads are not included, because there is no free official source.
 
 ### How activity is calculated
@@ -47,7 +47,11 @@ New trades only. Cancelled reports are removed, each trade is sized by the small
 
 ## Files
 
-- `index.html`, `styles.css`, `app.js`: the site
+- `index.html`, `app.js`: the currency list
+- `globe.html`, `globe.js`: the globe
+- `common.js`, `styles.css`: shared by both pages
+- `data/countries.json`: currency of each country, from Unicode CLDR
+- `assets/`: flags, borders and map libraries, with licences in `THIRD_PARTY_LICENSES.txt`
 - `data/reference.json`: BIS figures and notes, edited by hand
 - `data/market.json`: rates and activity, written by the script
 - `scripts/update_data.py`: daily refresh
@@ -57,4 +61,4 @@ Run the tests with `python3 -m unittest discover -s tests`.
 
 ## Disclaimer
 
-For information and learning only. Not investment advice, and not for quoting or dealing. This is a personal project with no link to any bank. Code is under the MIT licence; the data belongs to its sources and is subject to their terms.
+For information and learning only. Not investment advice, and not for quoting or dealing. This is a personal project with no link to any bank. Code is under the MIT licence, and the bundled flags, map data and libraries keep their own open-source licences; the data belongs to its sources and is subject to their terms.

@@ -22,7 +22,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
 ECB = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip"
 OTHER = "https://api.frankfurter.dev/v2/rates?base={}&quotes={}&from={}"
-EURO_LINKED = {"RSD"}  # others are fetched against USD, so dollar pegs stay flat
+# Fetched against EUR; all others against USD, so that pegs stay flat.
+EURO_LINKED = {"RSD", "XOF", "XAF", "XPF", "KMF", "BAM", "CVE", "MKD", "STN"}
 DTCC = "https://pddata.dtcc.com/ppd/api/report/cumulative/cftc/CFTC_CUMULATIVE_FOREX_{}.zip"
 KEEP_RATES = 262       # about one year of business days
 KEEP_ACTIVITY = 120
@@ -70,14 +71,8 @@ def parse_ecb(rows, wanted):
     return out
 
 
-def update_rates(wanted):
-    blob = fetch(ECB)
-    if not blob:
-        raise RuntimeError("ECB file not available")
-    rates = parse_ecb(rows_from_zip(blob), wanted)
-    for day in rates.values():
-        day["EUR"] = 1.0
-    missing = set(wanted) - set(rates[max(rates)])
+def add_other(rates, missing):
+    """Fill in currencies the ECB does not publish, on the dates already in rates."""
     for base, group in (("USD", missing - EURO_LINKED), ("EUR", missing & EURO_LINKED)):
         if not group:
             continue
@@ -87,6 +82,26 @@ def update_rates(wanted):
                     rates[r["date"]][r["quote"]] = float(f"{r['rate'] * rates[r['date']][base]:.6g}")
         except Exception as e:         # must not block the ECB currencies
             print(f"warning: {sorted(group)} not updated: {e}", file=sys.stderr)
+
+
+def world_rates(rates, wanted, old):
+    """Latest rate only, for the globe: every other national currency, in units per EUR."""
+    names = json.loads((ROOT / "data" / "countries.json").read_text("utf-8"))["names"]
+    day = max(rates)
+    latest = {day: {b: rates[day][b] for b in ("USD", "EUR")}}
+    add_other(latest, set(names) - set(wanted))
+    found = {c: v for c, v in sorted(latest[day].items()) if c in names}
+    return {"date": day, "rates": found} if found else old
+
+
+def update_rates(wanted):
+    blob = fetch(ECB)
+    if not blob:
+        raise RuntimeError("ECB file not available")
+    rates = parse_ecb(rows_from_zip(blob), wanted)
+    for day in rates.values():
+        day["EUR"] = 1.0
+    add_other(rates, set(wanted) - set(rates[max(rates)]))
     return dict(sorted(rates.items()))
 
 
@@ -166,7 +181,8 @@ def main():
     now = dt.datetime.now(dt.timezone.utc)
     rates = update_rates(wanted)
     activity = update_activity(old.get("activity", {}), rates, wanted, args.sessions, now.date())
-    data = {"rates": rates, "activity": activity}
+    world = world_rates(rates, wanted, old.get("world", {}))
+    data = {"rates": rates, "activity": activity, "world": world}
     if data == {k: old.get(k) for k in data}:
         print("nothing new")
         return

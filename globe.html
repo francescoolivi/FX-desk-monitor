@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Globe · FX Desk Monitor</title>
+<meta name="description" content="Spin the globe and see the currency of each country.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>FX Desk Monitor</h1>
+    <p id="asof" class="muted">Loading data…</p>
+  </div>
+  <nav aria-label="Pages"><a href="./">Currencies</a><a href="globe.html" aria-current="page">Globe</a></nav>
+  <div class="controls">
+    <fieldset class="seg" id="base">
+      <legend class="sr">Base currency</legend>
+      <label><input type="radio" name="base" value="EUR"><span>vs EUR</span></label>
+      <label><input type="radio" name="base" value="USD"><span>vs USD</span></label>
+    </fieldset>
+    <label class="sort"><span class="sr">Country</span>
+      <select id="country"></select>
+    </label>
+  </div>
+</header>
+
+<main>
+  <p id="stale" class="stale" hidden></p>
+  <div class="globe">
+    <div class="stage">
+      <canvas id="globe" tabindex="0" role="img" aria-label="Globe. Use the arrow keys to turn it, or pick a country from the list."></canvas>
+      <div class="zoom"><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="out" aria-label="Zoom out">−</button></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <section id="card" class="card" aria-live="polite"></section>
+  </div>
+  <p class="muted small">Colour shows liquidity. Grey countries use a currency outside the 50 tracked here, or one with no published volume. Borders: Natural Earth, simplified, and not a statement on any territorial claim.</p>
+</main>
+
+<dialog id="detail" aria-labelledby="d-title"><div id="d-body"></div></dialog>
+<div id="tip" role="status" hidden></div>
+<script src="assets/vendor/d3-array.min.js"></script>
+<script src="assets/vendor/d3-geo.min.js"></script>
+<script src="assets/vendor/topojson-client.min.js"></script>
+<script src="common.js"></script>
+<script src="globe.js"></script>
+</body>
+</html>
